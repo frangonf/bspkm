@@ -1,0 +1,40 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups:
+      frontend:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    # Update Rust and JS Tauri minors in the same change.
+    ignore:
+      - dependency-name: "@tauri-apps/api"
+        update-types:
+          ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "@tauri-apps/cli"
+        update-types:
+          ["version-update:semver-major", "version-update:semver-minor"]
+  - package-ecosystem: cargo
+    directory: "/src-tauri"
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups:
+      native:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "tauri"
+        update-types:
+          ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "tauri-build"
+        update-types:
+          ["version-update:semver-major", "version-update:semver-minor"]
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups:
+      workflows:
+        patterns: ["*"]

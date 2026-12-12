@@ -1,0 +1,3 @@
+# Temporary labels until actionlint knows the 26.04 standard runner images.
+self-hosted-runner:
+  labels: [ubuntu-26.04, ubuntu-26.04-arm]

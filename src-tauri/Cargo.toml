@@ -1,0 +1,31 @@
+[package]
+name = "bsnotes"
+version = "0.1.0"
+description = "A keyboard-first Markdown vault"
+edition = "2024"
+license = "AGPL-3.0-only"
+publish = false
+
+[lib]
+name = "bspkm"
+crate-type = ["rlib", "cdylib", "staticlib"]
+
+[[bin]]
+name = "bsnotes"
+test = false
+bench = false
+
+[build-dependencies]
+tauri-build = "=2.8.0"
+
+[dependencies]
+tauri = { version = "=2.13.0", default-features = false, features = ["wry", "compression", "common-controls-v6", "x11", "dbus"] }
+tauri-plugin-dialog = "=2.9.0"
+serde = { version = "1.0", features = ["derive"] }
+
+[profile.dev]
+debug = 1
+
+[profile.release]
+strip = true
+lto = "thin"

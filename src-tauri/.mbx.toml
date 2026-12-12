@@ -1,0 +1,2 @@
+# Re-run Tauri build scripts to regenerate capability metadata for each target.
+build_script_execution = false

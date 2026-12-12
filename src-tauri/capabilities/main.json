@@ -1,0 +1,6 @@
+{
+  "identifier": "main",
+  "description": "The editor uses only application-specific Rust commands.",
+  "windows": ["main"],
+  "permissions": []
+}

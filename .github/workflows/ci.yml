@@ -1,0 +1,113 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions: {}
+env:
+  MISE_AUTO_INSTALL: "false"
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  policy:
+    name: Workflow policy
+    runs-on: ubuntu-26.04
+    timeout-minutes: 8
+    permissions:
+      contents: read # Read the workflow definitions
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up mise
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          version: 2026.12.5
+          install: false
+          cache: false
+      - name: Install policy tools
+        run: mise install --locked actionlint github:zizmorcore/zizmor shellcheck
+      - name: Check workflow syntax
+        run: mise run actions:lint
+      - name: Audit automation
+        run: mise run actions:audit
+        env:
+          ZIZMOR_GITHUB_TOKEN: ${{ github.token }}
+  web:
+    name: Web checks
+    runs-on: ubuntu-26.04
+    timeout-minutes: 12
+    permissions:
+      contents: read # Read the frontend and lockfiles
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up mise
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          version: 2026.12.5
+          install: false
+          cache: false
+      - name: Install web tools
+        run: mise install --locked node pnpm
+      - name: Install dependencies
+        run: mise exec -- pnpm install --frozen-lockfile
+      - name: Audit dependencies
+        run: mise exec -- pnpm audit -r
+      - name: Typecheck, lint, test and build
+        run: mise run check:web
+  native:
+    name: Rust and Tauri (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-26.04, ubuntu-26.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    permissions:
+      contents: read # Read project code and native dependencies
+    env:
+      MBX_CACHE_EXPORT_GROUP: bsnotes-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.os }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up mise
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          version: 2026.12.5
+          install: false
+          cache: false
+      - name: Install development headers
+        run: mise run setup:linux
+      - name: Install Rust and mbx
+        run: mise install --locked rust mr-boxington
+      - name: Restore dependency build cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/bsnotes-mbx.tar
+          key: mbx-${{ matrix.os }}-${{ hashFiles('mise.lock', 'src-tauri/Cargo.lock', 'src-tauri/.mbx.toml') }}
+      - name: Load cached objects
+        run: |
+          if [ -f "$RUNNER_TEMP/bsnotes-mbx.tar" ]; then
+            mise exec -- mbx cache import "$RUNNER_TEMP/bsnotes-mbx.tar"
+          fi
+      - name: Format, lint, test and build the native binary
+        run: mise run check:rust
+      - name: Export dependency objects
+        id: export
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        run: mise exec -- mbx cache export --group "$MBX_CACHE_EXPORT_GROUP" "$RUNNER_TEMP/bsnotes-mbx.tar"
+      - name: Cache trusted main builds
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.export.outcome == 'success'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/bsnotes-mbx.tar
+          key: mbx-${{ matrix.os }}-${{ hashFiles('mise.lock', 'src-tauri/Cargo.lock', 'src-tauri/.mbx.toml') }}

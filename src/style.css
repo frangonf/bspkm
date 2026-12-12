@@ -1,0 +1,137 @@
+:root {
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+  --paper: #fbfaf6;
+  --ink: #29352f;
+  --muted: #626e67;
+  --line: #dedfd6;
+  --accent: #205947;
+  --wash: #e1ece4;
+  --rail: #f0f1eb;
+  color: var(--ink);
+  background: var(--paper);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+button,
+input {
+  color: inherit;
+  font: inherit;
+}
+button {
+  border: none;
+  background: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  padding: 7px 10px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+button svg {
+  width: 16px;
+  height: 16px;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button:hover:not(:disabled),
+button[aria-pressed="true"] {
+  background: var(--wash);
+  color: var(--accent);
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.spacer {
+  flex: 1;
+}
+.divider {
+  height: 16px;
+  border-left: 1px solid var(--line);
+  margin: 0 6px;
+}
+.paper {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100dvh;
+}
+header,
+footer {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 20px;
+  font-size: 13px;
+  color: var(--muted);
+}
+header {
+  border-bottom: 1px solid var(--line);
+}
+header b {
+  font-size: 15px;
+  color: var(--ink);
+}
+footer {
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  padding-block: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.editor {
+  min-height: 0;
+  overflow: hidden;
+}
+.editor .cm-editor {
+  height: 100%;
+  outline: none;
+}
+.editor .cm-scroller {
+  font:
+    18px/1.75 Georgia,
+    "Noto Serif",
+    serif;
+}
+.editor .cm-content {
+  padding: clamp(28px, 6vh, 72px) 0 30vh;
+  width: min(760px, 88%);
+  max-width: 88%;
+  margin: 0 auto;
+  caret-color: var(--accent);
+}
+.editor .cm-line {
+  padding: 0 2px;
+}
+.prose-title {
+  font-size: 2em;
+  line-height: 1.28;
+  letter-spacing: -0.03em;
+}
+.prose-heading {
+  font-size: 1.3em;
+  line-height: 1.45;
+}
+.prose-quote {
+  font-style: italic;
+  color: var(--muted);
+}
+.editor .cm-panels {
+  background: var(--rail);
+  font: 13px/1.6 monospace;
+}
+.editor .cm-vim-panel {
+  padding: 3px 14px;
+}
+.editor .cm-content ::selection {
+  background: #b4d8c3;
+}

@@ -1,0 +1,96 @@
+min_version = "2026.10.25"
+
+[settings]
+experimental = true
+lockfile = true
+minimum_release_age = "1d"
+lockfile_platforms = ["linux-x64", "linux-arm64", "macos-x64", "macos-arm64"]
+
+[env]
+_.path = ["./node_modules/.bin"]
+HK_MISE = "1"
+
+[tools]
+node = "26.13.1"
+pnpm = "12.23.0"
+rust = { version = "1.100.0", components = ["rustfmt", "clippy", "rust-analyzer"], mr_boxington = true }
+mr-boxington = { version = "1.30.0", workflow = "release.yml@refs/heads/main" }
+hk = { version = "2.13.0", workflow = "release.yml" }
+actionlint = "1.7.12"
+"github:zizmorcore/zizmor" = "1.33.1"
+shellcheck = "0.11.0"
+
+[tasks.install]
+description = "Install locked UI and native dependencies"
+run = """
+set -eu
+pnpm install --frozen-lockfile
+cargo fetch --manifest-path src-tauri/Cargo.toml --locked
+"""
+
+[tasks."setup:linux"]
+description = "Install Debian or Ubuntu WebKit build dependencies"
+run = """
+set -eu
+sudo apt-get update
+sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libxdo-dev patchelf pkg-config
+"""
+
+[tasks.dev]
+run = "pnpm tauri dev"
+
+[tasks."dev:web"]
+run = "pnpm dev:web"
+
+[tasks."hooks:install"]
+run = "hk install"
+
+[tasks."actions:lint"]
+run = "actionlint .github/workflows/*.yml"
+
+[tasks."actions:audit"]
+run = "zizmor --pedantic --no-ignores .github"
+
+[tasks.format]
+run = """
+set -eu
+pnpm format
+cargo fmt --manifest-path src-tauri/Cargo.toml --all
+"""
+
+[tasks."check:web"]
+run = """
+set -eu
+pnpm check:tauri
+pnpm format:check
+pnpm lint
+pnpm test
+pnpm build:web
+"""
+
+[tasks."check:rust"]
+run = """
+set -eu
+cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
+cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+cargo test --locked --manifest-path src-tauri/Cargo.toml
+cargo build --locked --manifest-path src-tauri/Cargo.toml --bin bsnotes
+"""
+
+[tasks.verify]
+description = "Verify workflows, frontend and native app"
+run = """
+set -eu
+mise run actions:lint
+mise run actions:audit
+mise run check:web
+mise run check:rust
+"""
+
+[tasks.build]
+description = "Build the production desktop binary on this machine"
+run = "pnpm tauri build --no-bundle -- --locked"
+
+[tasks."build:desktop"]
+description = "Build for the specified desktop architecture on its native runner"
+run = "node scripts/desktop.mjs"
