@@ -60,7 +60,10 @@ is outside this scaffold. Linux CI builds both architectures. macOS is
 available on demand. No release, signing or store publishing is configured.
 
 The project uses React, TypeScript, CodeMirror 6, Tauri 2 and Rust.
-Mise enables Mr. Boxington for Cargo. Tauri build scripts rerun to keep
+Mise enables Mr. Boxington for Cargo on Linux and Apple Silicon.
+Intel macOS uses the same pinned Rust toolchain with plain Cargo. On Intel
+Macs install hk separately before running `mise run hooks:install` as the
+pinned release has no prebuilt binary for that platform. Tauri build scripts rerun to keep
 capability manifests current. Public CI uses standard GitHub-hosted runners
 and read-only repository permissions. Dependabot checks npm, Cargo and
 GitHub Actions weekly. Update Tauri minor versions together.
