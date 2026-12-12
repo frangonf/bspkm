@@ -1,8 +1,26 @@
 # bsnotes
 
 A native, keyboard-first Markdown notebook. `bspkm` is the project name.
-The first desktop build opens an in-memory scratchpad. Toggle Vim with
-the toolbar. Copy your draft before closing the window.
+The app starts with a small sample notebook in memory. In the desktop app,
+use **Open folder** to choose a disposable Markdown vault. Browser preview
+edits and sample edits disappear on reload. Try the sample first.
+
+## Editing
+
+| Shortcut (Cmd on macOS, Ctrl on Linux) | Action                                       |
+| -------------------------------------- | -------------------------------------------- |
+| Cmd/Ctrl + O                           | Open a local folder on desktop               |
+| Cmd/Ctrl + P                           | Find notes by title or path, Enter to open   |
+| Cmd/Ctrl + B                           | Toggle the sidebar                           |
+| Cmd/Ctrl + N                           | Create a Markdown file in an existing folder |
+| Cmd/Ctrl + S                           | Save explicitly, or use `:w` in Vim mode     |
+| Cmd/Ctrl + Shift + S                   | Save a copy under a new name                 |
+| Cmd/Ctrl + Shift + E                   | Toggle Vim motions                           |
+
+The refresh button rescans the folder and reloads the active file. If
+another editor changed the file, save a copy before reloading. See the
+[file contract](specs/vault.md) for limitations. Use synthetic folders
+until recovery and compatibility testing is complete.
 
 ## Development
 

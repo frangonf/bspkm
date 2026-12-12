@@ -1,6 +1,10 @@
 {
   "identifier": "main",
-  "description": "The editor uses only application-specific Rust commands.",
+  "description": "The editor uses application commands for files and listens for window close requests to protect drafts.",
   "windows": ["main"],
-  "permissions": []
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-destroy"
+  ]
 }
