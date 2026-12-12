@@ -5,6 +5,7 @@ import {
   CopyPlus,
   FileText,
   FolderOpen,
+  Link2,
   NotebookPen,
   PanelLeft,
   Plus,
@@ -15,6 +16,7 @@ import {
 } from "lucide-react";
 import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { Links } from "./LinkDialog";
 import { Editor } from "./Editor";
 import { counts } from "./markdown";
 import { filterPaths, newPath, title } from "./notes";
@@ -61,6 +63,7 @@ export function App() {
   const [sidebar, toggle] = useState(() => window.innerWidth > 740);
   const [error, warn] = useState("");
   const [busy, setBusy] = useState(false);
+  const [links, showLinks] = useState(false);
   const [prompt, ask] = useState<Prompt | null>(null);
   const [name, setName] = useState("");
   const [invalid, setInvalid] = useState("");
@@ -207,6 +210,7 @@ export function App() {
             return;
           }
           if (unsaved.current) {
+            showLinks(false);
             e.preventDefault();
             ask({
               kind: "discard",
@@ -233,11 +237,19 @@ export function App() {
   }, []);
   useEffect(() => {
     function keys(e: KeyboardEvent) {
-      if (prompt || e.isComposing || e.altKey || !(e.metaKey || e.ctrlKey))
+      if (
+        links ||
+        prompt ||
+        e.isComposing ||
+        e.altKey ||
+        !(e.metaKey || e.ctrlKey)
+      )
         return;
       const key = e.key.toLowerCase();
       let action: (() => void) | undefined;
       if (key === "s") action = e.shiftKey && note ? () => create(true) : save;
+      else if (key === "l" && e.shiftKey && note)
+        action = () => showLinks(true);
       else if (key === "p") action = search;
       else if (key === "n") action = () => guard(() => create(false));
       else if (key === "o" && desktop) action = choose;
@@ -356,6 +368,14 @@ export function App() {
             >
               Vim
             </button>
+            <button
+              title={"Note links · " + mod + "Shift L"}
+              aria-label="Note links"
+              disabled={!note}
+              onClick={() => showLinks(true)}
+            >
+              <Link2 />
+            </button>
             <span className="divider" />
             <button
               title="Refresh folder and reload note"
@@ -434,6 +454,16 @@ export function App() {
           </footer>
         </main>
       </div>
+      {links && note && !prompt && (
+        <Links
+          vault={vault}
+          paths={paths}
+          current={note.path}
+          text={text}
+          dismiss={() => showLinks(false)}
+          open={open}
+        />
+      )}
       <dialog ref={dialog} onCancel={() => ask(null)} aria-labelledby="prompt">
         <form
           onSubmit={(e) => {
