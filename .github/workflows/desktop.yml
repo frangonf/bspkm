@@ -6,7 +6,7 @@ on:
         description: Native build target
         type: choice
         required: true
-        options: [linux-x64, linux-arm64, macos-arm64, macos-x64]
+        options: [linux-x64, linux-arm64, macos-arm64]
 permissions: {}
 concurrency:
   group: desktop-${{ github.ref }}-${{ inputs.target }}
@@ -15,7 +15,7 @@ jobs:
   build:
     name: Build ${{ inputs.target }}
     timeout-minutes: 60
-    runs-on: ${{ inputs.target == 'macos-arm64' && 'macos-15' || inputs.target == 'macos-x64' && 'macos-15-intel' || inputs.target == 'linux-arm64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
+    runs-on: ${{ inputs.target == 'macos-arm64' && 'macos-15' || inputs.target == 'linux-arm64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
     permissions:
       contents: read # Fetch the selected source revision
     steps:

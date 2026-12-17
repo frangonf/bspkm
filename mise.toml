@@ -4,7 +4,7 @@ min_version = "2026.10.25"
 experimental = true
 lockfile = true
 minimum_release_age = "1d"
-lockfile_platforms = ["linux-x64", "linux-arm64", "macos-x64", "macos-arm64"]
+lockfile_platforms = ["linux-x64", "linux-arm64", "macos-arm64"]
 
 [env]
 _.path = ["./node_modules/.bin"]
@@ -13,13 +13,9 @@ HK_MISE = "1"
 [tools]
 node = "26.13.1"
 pnpm = "12.23.0"
-# mr-boxington and hk do not ship Intel macOS binaries.
-rust = [
-  { version = "1.100.0", components = ["rustfmt", "clippy", "rust-analyzer"], mr_boxington = true, os = ["linux", "macos/arm64"] },
-  { version = "1.100.0", components = ["rustfmt", "clippy", "rust-analyzer"], mr_boxington = false, os = ["macos/x64"] },
-]
-mr-boxington = { os = ["linux", "macos/arm64"], version = "1.30.0", workflow = "release.yml@refs/heads/main" }
-hk = { os = ["linux", "macos/arm64"], version = "2.13.0", workflow = "release.yml" }
+rust = { version = "1.100.0", components = ["rustfmt", "clippy", "rust-analyzer"], mr_boxington = true }
+mr-boxington = { version = "1.30.0", workflow = "release.yml@refs/heads/main" }
+hk = { version = "2.13.0", workflow = "release.yml" }
 actionlint = "1.7.12"
 "github:zizmorcore/zizmor" = "1.33.1"
 shellcheck = "0.11.0"
