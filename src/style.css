@@ -135,3 +135,253 @@ footer {
 .editor .cm-content ::selection {
   background: #b4d8c3;
 }
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.workspace.expanded {
+  grid-template-columns: clamp(230px, 22vw, 300px) minmax(0, 1fr);
+}
+aside {
+  background: var(--rail);
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-width: 0;
+}
+.brand,
+.group,
+.tools label,
+.folder,
+footer [role="status"],
+[role="alert"] {
+  display: flex;
+  align-items: center;
+}
+.brand {
+  height: 56px;
+  gap: 10px;
+  font-size: 16px;
+  letter-spacing: -0.3px;
+  padding: 0 12px 0 20px;
+  color: var(--accent);
+}
+.brand > svg {
+  width: 21px;
+}
+.tools {
+  display: grid;
+  gap: 10px;
+  padding: 12px 16px;
+}
+.tools label,
+form input {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 9px 10px;
+  gap: 7px;
+  border-radius: 7px;
+  color: var(--muted);
+}
+.tools label:focus-within {
+  border-color: var(--accent);
+}
+.tools label svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+.tools input {
+  outline: none;
+  background: none;
+  border: none;
+  width: 100%;
+  font-size: 13px;
+  min-width: 0;
+  padding: 0;
+}
+kbd {
+  font: 11px system-ui;
+  white-space: nowrap;
+  color: var(--muted);
+}
+button.create,
+button.save:enabled {
+  color: #fff;
+  background: var(--accent);
+}
+button.create:hover:enabled,
+button.save:hover:enabled {
+  background: #154233;
+  color: #fff;
+}
+.group {
+  margin: 19px 22px 10px;
+  color: var(--muted);
+  justify-content: space-between;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+}
+.group strong,
+header b,
+nav button span,
+.crumb {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.group span {
+  font-variant-numeric: tabular-nums;
+}
+nav {
+  flex: 1;
+  padding: 0 12px;
+  overflow: auto;
+}
+nav button,
+.folder button {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 11px;
+  padding: 10px;
+}
+nav button svg,
+header svg {
+  flex-shrink: 0;
+}
+nav button span {
+  text-align: left;
+}
+nav button[aria-current] {
+  background: #dae6dc;
+  color: var(--accent);
+  font-weight: 600;
+}
+nav button small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+}
+nav p {
+  color: var(--muted);
+  font-size: 13px;
+  padding: 0 12px;
+}
+.folder {
+  border-top: 1px solid var(--line);
+  padding: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.folder > span {
+  padding: 5px 9px;
+}
+header {
+  height: 56px;
+  gap: 5px;
+}
+header b,
+.crumb {
+  font-size: 13px;
+}
+.body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+  min-width: 0;
+}
+.body .editor,
+.body .empty {
+  grid-row: 2;
+  min-width: 0;
+}
+.body .empty {
+  margin: auto;
+  text-align: center;
+}
+.empty h1,
+dialog h2 {
+  font:
+    normal 27px Georgia,
+    serif;
+  margin: 5px 0;
+}
+[role="alert"] {
+  background: #fff0d6;
+  padding: 6px 16px;
+  color: #7a4519;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+footer [role="status"] {
+  gap: 6px;
+}
+dialog {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 25px;
+  width: min(410px, 90%);
+  box-shadow: 0 16px 70px #172a2430;
+}
+dialog::backdrop {
+  background: #15282144;
+}
+form input {
+  margin-top: 20px;
+  width: 100%;
+  color: var(--ink);
+}
+form p {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+form div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 22px;
+}
+@media (max-width: 950px) {
+  .crumb,
+  .save span {
+    display: none;
+  }
+  header {
+    padding-inline: 10px;
+    gap: 0;
+  }
+}
+@media (max-width: 740px) {
+  .workspace.expanded {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .expanded .paper {
+    display: none;
+  }
+  .editor .cm-scroller {
+    font-size: 16px;
+  }
+  footer {
+    padding-inline: 10px;
+    font-size: 11px;
+  }
+  .divider {
+    display: none;
+  }
+  header button {
+    padding-inline: 8px;
+  }
+}
+
+.editor :is(.prose-title, .prose-heading) span {
+  text-decoration: none;
+}
+.editor .cm-focused .cm-content {
+  outline: none;
+}

@@ -14,8 +14,11 @@ import {
   syntaxHighlighting,
   defaultHighlightStyle,
 } from "@codemirror/language";
-import { vim } from "@replit/codemirror-vim";
+import { vim, Vim } from "@replit/codemirror-vim";
 import { lineClass } from "./markdown";
+
+const saves = new WeakMap<EditorView, () => void>();
+Vim.defineEx("write", "w", (cm) => saves.get(cm.cm6)?.());
 
 function decorate(view: EditorView) {
   const marks = [];
@@ -49,23 +52,31 @@ const lines = ViewPlugin.fromClass(
 
 type Props = {
   initial: string;
+  atEnd: boolean;
   vimMode: boolean;
   onChange: (text: string) => void;
+  onSave: () => void;
 };
-export function Editor({ initial, vimMode, onChange }: Props) {
+export function Editor({ initial, atEnd, vimMode, onChange, onSave }: Props) {
   const node = useRef<HTMLDivElement>(null);
   const current = useRef<EditorView | null>(null);
   const keys = useRef(new Compartment());
   const change = useRef(onChange);
+  const save = useRef(onSave);
   const startingText = useRef(initial);
+  const cursorAtEnd = useRef(atEnd);
   useLayoutEffect(() => {
     change.current = onChange;
-  }, [onChange]);
+    save.current = onSave;
+  }, [onChange, onSave]);
   useLayoutEffect(() => {
     const view = new EditorView({
       parent: node.current!,
       state: EditorState.create({
         doc: startingText.current,
+        selection: {
+          anchor: cursorAtEnd.current ? startingText.current.length : 0,
+        },
         extensions: [
           keys.current.of([]),
           history(),
@@ -84,10 +95,12 @@ export function Editor({ initial, vimMode, onChange }: Props) {
         ],
       }),
     });
+    saves.set(view, () => save.current());
     current.current = view;
     view.focus();
     return () => {
       current.current = null;
+      saves.delete(view);
       view.destroy();
     };
   }, []);
