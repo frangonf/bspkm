@@ -30,7 +30,7 @@ jobs:
           install: false
           cache: false
       - name: Install build tools
-        run: mise install --locked node pnpm rust mr-boxington
+        run: mise install --locked
       - name: Install Linux headers
         if: runner.os == 'Linux'
         run: mise run setup:linux
