@@ -5,8 +5,8 @@ The app starts with a small sample notebook in memory. In the desktop app,
 use **Open folder** to choose a disposable Markdown vault. Browser preview
 edits and sample edits disappear on reload. Try the sample first.
 
-For the 14–20 December 2026 review, follow the [desktop test plan](specs/review.md).
-This candidate covers local editing and links. Terminal integration, sync,
+Follow the [manual checks](specs/review.md) when testing the desktop app.
+This version covers local editing and links. Terminal integration, sync,
 Android and pen input remain on the [roadmap](specs/PRD.md).
 
 ## Editing
