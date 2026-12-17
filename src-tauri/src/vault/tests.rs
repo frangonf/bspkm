@@ -17,7 +17,9 @@ fn rejects_ambiguous_paths_and_skips_unrelated_entries() {
         fs::write(root.join(file), "data").unwrap();
     }
     let vault = Vault::open(root).unwrap();
-    assert_eq!(vault.list().unwrap(), ["Garden/日本語.md", "Index.MD"]);
+    let listing = vault.list().unwrap();
+    assert_eq!(listing.paths, ["Garden/日本語.md", "Index.MD"]);
+    assert_eq!(listing.skipped, 0);
     for bad in [
         "",
         "/",
@@ -70,7 +72,10 @@ fn never_blindly_overwrites_or_resurrects_files() {
     let file = dir.path().join("Idea.md");
     let vault = Vault::open(dir.path()).unwrap();
     let note = vault.save("Idea.md", "First", None).unwrap();
-    assert!(vault.save("Idea.md", "Duplicate", None).is_err());
+    let Err(duplicate) = vault.save("Idea.md", "Duplicate", None) else {
+        panic!("replaced an existing note");
+    };
+    assert!(duplicate.to_string().contains("already in use"));
     fs::write(&file, "Written elsewhere").unwrap();
     assert!(
         vault
@@ -98,7 +103,7 @@ fn skips_symlinked_files_and_folders() {
     symlink(outside.path(), dir.path().join("other")).unwrap();
     symlink(&original, dir.path().join("link.md")).unwrap();
     let vault = Vault::open(dir.path()).unwrap();
-    assert!(vault.list().unwrap().is_empty());
+    assert!(vault.list().unwrap().paths.is_empty());
     assert!(vault.read("link.md").is_err());
     assert!(vault.read("other/outside.md").is_err());
     assert!(vault.save("other/new.md", "no", None).is_err());
@@ -118,4 +123,41 @@ fn rejects_binary_mixed_endings_and_oversize_content() {
     fs::write(dir.path().join("input.md"), &big).unwrap();
     assert!(vault.read("input.md").is_err());
     assert!(vault.save("new.md", &big, None).is_err());
+}
+
+#[cfg(unix)]
+#[test]
+fn lists_readable_notes_beside_an_unreadable_folder() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempdir().unwrap();
+    let locked = dir.path().join("Locked");
+    fs::create_dir(&locked).unwrap();
+    fs::write(locked.join("Hidden.md"), "data").unwrap();
+    fs::write(dir.path().join("Open.md"), "data").unwrap();
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).unwrap();
+    // Root ignores directory modes.
+    let enforced = fs::read_dir(&locked).is_err();
+    let listing = Vault::open(dir.path()).unwrap().list();
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o700)).unwrap();
+    let listing = listing.unwrap();
+    if enforced {
+        assert_eq!(listing.paths, ["Open.md"]);
+        assert_eq!(listing.skipped, 1);
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn new_notes_use_the_default_file_mode() {
+    let dir = tempdir().unwrap();
+    let vault = Vault::open(dir.path()).unwrap();
+    vault.save("New.md", "text", None).unwrap();
+    let reference = dir.path().join("reference.md");
+    fs::write(&reference, "text").unwrap();
+    assert_eq!(
+        fs::metadata(dir.path().join("New.md"))
+            .unwrap()
+            .permissions(),
+        fs::metadata(reference).unwrap().permissions()
+    );
 }

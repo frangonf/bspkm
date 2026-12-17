@@ -16,7 +16,7 @@ test("preview writes are isolated to one folder", async () => {
   const a = memoryVault("Example", {}),
     b = memoryVault("Example", {});
   await a.save("Idea.md", "Hello", null);
-  expect(await a.list()).toEqual(["Idea.md"]);
-  expect(await b.list()).toEqual([]);
+  expect((await a.list()).paths).toEqual(["Idea.md"]);
+  expect((await b.list()).paths).toEqual([]);
   await expect(b.read("Idea.md")).rejects.toThrow();
 });

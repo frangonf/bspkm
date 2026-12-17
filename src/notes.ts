@@ -22,3 +22,7 @@ export function filterPaths(paths: string[], query: string) {
 export function title(path: string) {
   return path.slice(path.lastIndexOf("/") + 1).replace(/\.md$/i, "");
 }
+// Names that differ only by case or Unicode form collide on some filesystems and in wiki links.
+export function pathKey(path: string) {
+  return path.replace(/\.md$/i, "").normalize("NFC").toLowerCase();
+}

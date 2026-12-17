@@ -1,25 +1,24 @@
 import { invoke } from "@tauri-apps/api/core";
 
 export type Note = { text: string; revision: string };
+export type Listing = { paths: string[]; skipped: number };
 export type Vault = {
   name: string;
-  initial: string[];
-  list: () => Promise<string[]>;
+  initial: Listing;
+  list: () => Promise<Listing>;
   read: (path: string) => Promise<Note>;
   save: (path: string, text: string, expected: string | null) => Promise<Note>;
 };
 
 export async function chooseVault(): Promise<Vault | null> {
-  const folder = await invoke<{
-    id: number;
-    name: string;
-    paths: string[];
-  } | null>("choose_vault");
+  const folder = await invoke<({ id: number; name: string } & Listing) | null>(
+    "choose_vault",
+  );
   if (!folder) return null;
-  const { id, name, paths } = folder;
+  const { id, name, paths, skipped } = folder;
   return {
     name,
-    initial: paths,
+    initial: { paths, skipped },
     list: () => invoke("list_notes", { id }),
     read: (path) => invoke("read_note", { id, path }),
     save: (path, text, expected) =>
@@ -34,11 +33,11 @@ export function memoryVault(name: string, seed: Record<string, string>): Vault {
   const files = new Map(
     Object.entries(seed).map(([path, text]) => [path, note(text)]),
   );
-  const paths = () => [...files.keys()].sort();
+  const listing = () => ({ paths: [...files.keys()].sort(), skipped: 0 });
   return {
     name,
-    initial: paths(),
-    list: async () => paths(),
+    initial: listing(),
+    list: async () => listing(),
     read: async (path) => {
       const found = files.get(path);
       if (!found) throw Error("File not found.");

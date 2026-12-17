@@ -1,4 +1,5 @@
 import { markdownLanguage } from "@codemirror/lang-markdown";
+import { pathKey as key } from "./notes";
 import type { Vault } from "./vault";
 
 const ignored = new Set([
@@ -33,8 +34,6 @@ export function wikiTargets(text: string): string[] {
   return [...targets];
 }
 
-const key = (path: string) =>
-  path.replace(/\.md$/i, "").normalize("NFC").toLowerCase();
 export function resolver(paths: string[]) {
   const byPath = new Map<string, string[]>(),
     byTitle = new Map<string, string[]>();
