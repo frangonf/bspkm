@@ -17,6 +17,12 @@ edits and sample edits disappear on reload. Try the sample first.
 | Cmd/Ctrl + Shift + S                   | Save a copy under a new name                 |
 | Cmd/Ctrl + Shift + E                   | Toggle Vim motions                           |
 
+Open **Note links** with Cmd/Ctrl + Shift + L. Follow a `[[Title]]`
+or `[[Folder/Note#Heading|alias]]` to its note. A bare name prefers the
+current folder. Ambiguous names offer choices. Heading jumps and embedded
+attachments are outside this first version. Backlinks scan saved notes
+on demand and skip ambiguous references. Escape stops the scan.
+
 The refresh button rescans the folder and reloads the active file. If
 another editor changed the file, save a copy before reloading. See the
 [file contract](specs/vault.md) for limitations. Use synthetic folders
