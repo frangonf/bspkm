@@ -14,6 +14,13 @@ pub struct Note {
     pub revision: String,
 }
 
+#[derive(Debug, Default, Serialize)]
+pub struct Listing {
+    pub paths: Vec<String>,
+    /// Entries that could not be read. Notes below them are not listed.
+    pub skipped: usize,
+}
+
 struct Original {
     note: Note,
     permissions: Permissions,
@@ -34,30 +41,47 @@ fn markdown(name: &str) -> bool {
         .is_some_and(|(_, ext)| ext.eq_ignore_ascii_case("md"))
 }
 
-fn walk(dir: &Dir, prefix: &str, depth: usize, out: &mut Vec<String>) -> io::Result<()> {
-    for entry in dir.entries()? {
-        let entry = entry?;
+fn walk(dir: &Dir, prefix: &str, depth: usize, out: &mut Listing) -> io::Result<()> {
+    let entries = match dir.entries() {
+        Ok(entries) => entries,
+        Err(e) if depth == 0 => return Err(e),
+        Err(_) => {
+            out.skipped += 1;
+            return Ok(());
+        }
+    };
+    for entry in entries {
+        let entry = match entry {
+            Ok(entry) => entry,
+            Err(e) if depth == 0 => return Err(e),
+            Err(_) => {
+                out.skipped += 1;
+                break;
+            }
+        };
         let Ok(name) = entry.file_name().into_string() else {
             continue;
         };
         if !visible(&name) {
             continue;
         }
-        let kind = entry.file_type()?;
+        let Ok(kind) = entry.file_type() else {
+            out.skipped += 1;
+            continue;
+        };
         if kind.is_dir() && depth < MAX_DEPTH {
-            walk(
-                &dir.open_dir(&name)?,
-                &format!("{prefix}{name}/"),
-                depth + 1,
-                out,
-            )?;
+            let Ok(child) = dir.open_dir(&name) else {
+                out.skipped += 1;
+                continue;
+            };
+            walk(&child, &format!("{prefix}{name}/"), depth + 1, out)?;
         } else if kind.is_file() && markdown(&name) {
-            if out.len() >= 10_000 {
+            if out.paths.len() >= 10_000 {
                 return Err(io::Error::other(
                     "Choose a folder with at most 10,000 notes.",
                 ));
             }
-            out.push(format!("{prefix}{name}"));
+            out.paths.push(format!("{prefix}{name}"));
         }
     }
     Ok(())
@@ -110,11 +134,11 @@ impl Vault {
     pub fn open(path: &Path) -> io::Result<Self> {
         Dir::open_ambient_dir(path, cap_std::ambient_authority()).map(Self)
     }
-    pub fn list(&self) -> io::Result<Vec<String>> {
-        let mut paths = Vec::new();
-        walk(&self.0, "", 0, &mut paths)?;
-        paths.sort();
-        Ok(paths)
+    pub fn list(&self) -> io::Result<Listing> {
+        let mut listing = Listing::default();
+        walk(&self.0, "", 0, &mut listing)?;
+        listing.paths.sort();
+        Ok(listing)
     }
     fn parent<'a>(&self, path: &'a str) -> io::Result<(Dir, &'a str)> {
         let mut parts = path.split('/');
@@ -159,8 +183,10 @@ impl Vault {
         );
         let mut options = OpenOptions::new();
         options.write(true).create_new(true);
+        // Keep staged edits private until the original mode is restored.
+        // New notes use the default mode, so the user's umask applies.
         #[cfg(unix)]
-        {
+        if expected.is_some() {
             use cap_std::fs::OpenOptionsExt;
             options.mode(0o600);
         }
@@ -178,7 +204,13 @@ impl Vault {
                 dir.rename(&staged, &dir, name)
             } else {
                 // Atomically publish without clobbering a file created by another editor.
-                dir.hard_link(&staged, &dir, name)
+                dir.hard_link(&staged, &dir, name).map_err(|e| {
+                    if e.kind() == io::ErrorKind::AlreadyExists {
+                        io::Error::other("Name already in use. Choose a different name.")
+                    } else {
+                        e
+                    }
+                })
             }
         })();
         if result.is_err() || expected.is_none() {

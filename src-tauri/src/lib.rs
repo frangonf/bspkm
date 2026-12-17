@@ -3,7 +3,7 @@ use serde::Serialize;
 use std::sync::Mutex;
 use tauri::{AppHandle, State};
 use tauri_plugin_dialog::DialogExt;
-use vault::{Note, Vault};
+use vault::{Listing, Note, Vault};
 
 #[derive(Default)]
 struct Current(Mutex<Option<(u64, Vault)>>);
@@ -11,7 +11,8 @@ struct Current(Mutex<Option<(u64, Vault)>>);
 struct Folder {
     id: u64,
     name: String,
-    paths: Vec<String>,
+    #[serde(flatten)]
+    listing: Listing,
 }
 
 impl Current {
@@ -42,17 +43,17 @@ async fn choose_vault(app: AppHandle, state: State<'_, Current>) -> Result<Optio
     };
     let path = folder.into_path().map_err(|_| "Choose a local folder.")?;
     let vault = Vault::open(&path).map_err(|e| e.to_string())?;
-    let paths = vault.list().map_err(|e| e.to_string())?;
+    let listing = vault.list().map_err(|e| e.to_string())?;
     let name = path
         .file_name()
         .unwrap_or_default()
         .to_string_lossy()
         .into_owned();
     let id = state.select(vault)?;
-    Ok(Some(Folder { id, name, paths }))
+    Ok(Some(Folder { id, name, listing }))
 }
 #[tauri::command]
-async fn list_notes(state: State<'_, Current>, id: u64) -> Result<Vec<String>, String> {
+async fn list_notes(state: State<'_, Current>, id: u64) -> Result<Listing, String> {
     state.with(id, Vault::list)
 }
 #[tauri::command]

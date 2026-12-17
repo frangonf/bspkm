@@ -19,8 +19,14 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Links } from "./LinkDialog";
 import { Editor } from "./Editor";
 import { counts } from "./markdown";
-import { filterPaths, newPath, title } from "./notes";
-import { chooseVault, memoryVault, type Vault, type Note } from "./vault";
+import { filterPaths, newPath, pathKey, title } from "./notes";
+import {
+  chooseVault,
+  memoryVault,
+  type Listing,
+  type Vault,
+  type Note,
+} from "./vault";
 
 const welcome =
   "# Morning walk\n\nThe tide was out before sunrise. In the soft mud under the jetty, the tracks of a heron looked almost like handwriting.\n\n## On the way home\n\n- Sketch the shape of the inlet\n- Add the heron to [[Bird list]]\n- Check the next low tide in [[Tide table]]\n\n> Come back when the light reaches the reeds.";
@@ -48,7 +54,7 @@ function message(error: unknown) {
 export function App() {
   const [demo] = useState(sample);
   const [vault, setVault] = useState<Vault>(demo);
-  const [paths, setPaths] = useState(demo.initial);
+  const [paths, setPaths] = useState(demo.initial.paths);
   const [note, setNote] = useState<OpenNote | null>(null);
   const [text, setText] = useState("");
   useEffect(() => {
@@ -117,6 +123,13 @@ export function App() {
       () => void run(async () => reset({ ...(await vault.read(path)), path })),
     );
   }
+  function show({ paths, skipped }: Listing) {
+    setPaths(paths);
+    if (skipped)
+      warn(
+        `Skipped ${skipped} unreadable ${skipped === 1 ? "item" : "items"}. Check folder permissions, then reload.`,
+      );
+  }
   function choose() {
     guard(
       () =>
@@ -124,11 +137,11 @@ export function App() {
           const next = await chooseVault();
           if (!next) return;
           setVault(next);
-          setPaths(next.initial);
+          show(next.initial);
           filter("");
           reset(null);
           toggle(true);
-          const path = next.initial[0];
+          const path = next.initial.paths[0];
           if (path) reset({ ...(await next.read(path)), path });
         }),
     );
@@ -137,8 +150,7 @@ export function App() {
     guard(
       () =>
         void run(async () => {
-          const files = await vault.list();
-          setPaths(files);
+          show(await vault.list());
           if (note)
             reset({ ...(await vault.read(note.path)), path: note.path });
         }),
@@ -165,7 +177,8 @@ export function App() {
     }
     try {
       const path = newPath(name);
-      if (paths.includes(path)) throw Error("Choose a different name.");
+      if (paths.some((existing) => pathKey(existing) === pathKey(path)))
+        throw Error("Choose a different name.");
       const body = prompt.kind === "copy" ? text : "# " + title(path) + "\n\n";
       ask(null);
       void run(async () => {
@@ -188,7 +201,8 @@ export function App() {
 
   useLayoutEffect(() => {
     if (prompt) {
-      dialog.current?.showModal();
+      // One prompt can replace another. Older WebViews throw if the dialog is already open.
+      if (!dialog.current?.open) dialog.current?.showModal();
       dialog.current?.querySelector("input")?.focus();
     } else {
       dialog.current?.close();

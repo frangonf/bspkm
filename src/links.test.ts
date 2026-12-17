@@ -36,7 +36,7 @@ test("backlinks skip self, unreadable sources and ambiguous names", async () => 
     "index.md": "[[a]]",
     "z/index.md": "[[x/a|one]]",
   });
-  const paths = [...vault.initial, "gone.md"];
+  const paths = [...vault.initial.paths, "gone.md"];
   expect(
     await scanBacklinks(
       vault,
@@ -63,9 +63,9 @@ test("stops a scan when the dialog is closed", async () => {
   };
   await scanBacklinks(
     vault,
-    vault.initial,
+    vault.initial.paths,
     "a.md",
-    resolver(vault.initial),
+    resolver(vault.initial.paths),
     controller.signal,
   );
   expect(calls).toBe(1);
